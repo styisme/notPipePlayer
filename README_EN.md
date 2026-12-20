@@ -30,6 +30,8 @@ With gratitude to huanli233, author of BiliClient.
 - **Crown** — rotate to seek ±5 s; crown key (`KEYCODE 285`), back and menu keys exit.
 - **Controls** — seek bar with `secondaryProgress` buffering, timecode, play/pause, speed panel (0.5×–3.0×, eight steps), loop toggle, volume toast.
 - **Resume on return** — the exit position in ms comes back in the activity result.
+- **Listen-only mode** — with `EXTRA_AUDIO_ONLY=true` the player keeps audio only: the video surface is hidden, the screen is allowed to turn off, a `PARTIAL_WAKE_LOCK` keeps decoding alive and `onPause` does not pause. The screen shows a large elapsed time and the title.
+- **System-decoder fallback** — if ijk cannot open the stream (missing TLS, 403, unsupported container) playback falls back to the framework `MediaPlayer` instead of failing outright.
 - **Five locales** — zh-CN, zh-TW, en, es, ru.
 
 ---
