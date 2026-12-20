@@ -32,6 +32,7 @@ With gratitude to huanli233, author of BiliClient.
 - **Resume on return** — the exit position in ms comes back in the activity result.
 - **Listen-only mode** — with `EXTRA_AUDIO_ONLY=true` the player keeps audio only: the video surface is hidden, the screen is allowed to turn off, a `PARTIAL_WAKE_LOCK` keeps decoding alive and `onPause` does not pause. The screen shows a large elapsed time and the title.
 - **System-decoder fallback** — if ijk cannot open the stream (missing TLS, 403, unsupported container) playback falls back to the framework `MediaPlayer` instead of failing outright.
+- **Player preferences (`PlayerPrefs`)** — decoding (hardware / software), surface (auto / Texture / Surface), OpenSL ES audio, long-press speed, pinch to scale, move while scaled, loop, background playback and audio-only default. Keys reuse BiliClient's `player_*` names; the host app writes them, the library only reads.
 - **Five locales** — zh-CN, zh-TW, en, es, ru.
 
 ---
