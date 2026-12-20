@@ -1,0 +1,5 @@
+jdk:
+  - openjdk17
+# JitPack 默认跑 ./gradlew build（会顺带跑 lint），这里只发布 release AAR 到本地 m2 供其收集
+install:
+  - ./gradlew :player:publishToMavenLocal -x lint -x test --no-daemon

@@ -14,4 +14,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "notPipePlayer"
 include ':player'
-include ':ijkplayer-java'
