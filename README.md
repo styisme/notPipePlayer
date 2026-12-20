@@ -33,6 +33,7 @@
 - **退出带回进度**：关掉播放页时把当前毫秒数放在结果里，下次从那里接着放。
 - **听视频**：`EXTRA_AUDIO_ONLY=true` 时只出声——藏起视频画面、不阻止熄屏，持部分唤醒锁（`PARTIAL_WAKE_LOCK`）保证熄屏后继续解码，`onPause` 也不暂停；屏幕上换成大字时间 + 标题。
 - **系统解码兜底**：ijk 解不开（缺 TLS、403、容器不支持）时自动切到 framework 的 `MediaPlayer`，不直接报"无法播放"。
+- **代理拉流**：传 `EXTRA_PROXY="host:port"` 时通过 ijk 的 `http_proxy` 走 HTTP 代理，https 目标自动 CONNECT。
 - **播放器设置（PlayerPrefs）**：解码方式（硬解 / 软解）、显示方式（自动 / Texture / Surface）、音频 OpenSL ES、长按倍速、视频可缩放、缩放时可移动、循环、熄屏继续播放、默认听视频——键名沿用哔哩终端 `player_*`，由宿主设置页写入，库内只读。
 - **五语种**：简体中文 / 繁體中文 / English / Español / Русский。
 
