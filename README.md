@@ -17,6 +17,8 @@
 
 因此**本仓库是 GPL-3.0**。这是复制 GPL 代码的必然结果：GPL 跟着代码走，不跟着仓库走——把代码搬到另一个仓库，那个仓库自己就是 GPL。主工程 [notPipeWatch](https://github.com/styisme/notPipeWatch) 链接本库，所以主工程也按 GPL-3.0 分发。来源与边界见 [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md)。
 
+谨以致谢 huanli233（哔哩终端作者）。
+
 ---
 
 ## ✨ 做了什么

@@ -16,6 +16,8 @@ A port of the player in [BiliClient](https://github.com/huanli233/BiliClient) (G
 
 **This repo is therefore GPL-3.0.** That is the direct consequence of copying GPL code: the license travels with the code, not with the repository. The main app [notPipeWatch](https://github.com/styisme/notPipeWatch) links this library, so it ships under GPL-3.0 as well. Details in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).
 
+With gratitude to huanli233, author of BiliClient.
+
 ---
 
 ## Features
