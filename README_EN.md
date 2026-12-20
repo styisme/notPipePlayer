@@ -2,29 +2,32 @@
 
 # notPipePlayer
 
-> A full-screen watch video player page used by the notPipe watch build. **Zero-dependency Android library**: plain framework classes only (`VideoView` / `MediaPlayer`) — no AppCompat, no Media3, works down to `minSdk 14`.
+> Full-screen video player page for the notPipe watch build. The playback core and interaction model are **ported from BiliClient** (`PlayerActivity`), trimmed down for a watch screen and stripped of everything except "play one video".
+
+[![Version](https://img.shields.io/badge/version-0.2.0-512BD4)]()
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
+[![Min SDK](https://img.shields.io/badge/minSdk-14-brightgreen)]()
 
 ---
 
-## Why a separate repo
+## What this is
 
-The main app [notPipeWatch](https://github.com/styisme/notPipeWatch) is MIT licensed. The player aims for the same watch feel as BiliClient (GPL-3.0), but **moving GPL code into another repository does not launder the license**: that repository itself becomes GPL, and anything linking it must ship under GPL too.
+A port of the player in [BiliClient](https://github.com/huanli233/BiliClient) (GPL-3.0): the ijkplayer setup, the round-screen inscribed-rectangle math in `changeVideoSize`, the pinch/drag gesture handling, the long-press 3×, the 250 ms progress timer and the speed panel all come from its `com.RobinNotBad.BiliClient.activity.player.PlayerActivity`. Danmaku, subtitles, quality, parts, interactive video, live, audio-only and the battery / viewer-count widgets are removed; the controls are rebuilt for a watch.
 
-So this repo contains an **independent implementation** of that interaction model and is licensed MIT. The main app stays MIT, and the player can be versioned and reused on its own.
-
-See [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md) for the exact boundary.
+**This repo is therefore GPL-3.0.** That is the direct consequence of copying GPL code: the license travels with the code, not with the repository. The main app [notPipeWatch](https://github.com/styisme/notPipeWatch) links this library, so it ships under GPL-3.0 as well. Details in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).
 
 ---
 
 ## Features
 
-- **Plays immediately** — hand it a URL; no external `MediaController` needed.
-- **Resume on return** — the exit position (ms) comes back in the activity result.
+- **ijkplayer core** — the full BiliClient option set (`mediacodec`, `framedrop 4`, `start-on-prepared`, `soundtouch`, `reconnect`, 15 MB buffer, `flush_packets`, …): hardware decoding plus reconnect on stream drop.
+- **Surface / texture dual path** — `TextureView` below SDK 26, `SurfaceView` above; both call `prepareAsync()` only once the surface exists (the equivalent of BiliClient's polling timer).
+- **Round screens** — `changeVideoSize()` keeps BiliClient's inscribed-rectangle formula
+  \(\text{side}=\sqrt{\dfrac{w^2}{h^2/w^2+1}}\), so the corners of the frame never fall outside the bezel; square screens use plain aspect fitting.
+- **Gestures** — pinch to zoom 1×–5×, one/two-finger pan with the \(0.5\cdot w\cdot(\text{scale}-1)\) boundary clamp, double-tap to reset zoom or toggle play, long-press for temporary 3×, single tap to toggle the controls (auto-hide after 4 s).
 - **Crown** — rotate to seek ±5 s; crown key (`KEYCODE 285`), back and menu keys exit.
-- **Gestures** — tap to toggle controls (auto-hide after 3.5 s while playing), double-tap play/pause, horizontal drag to seek ±120 s, long-press for temporary 2×.
-- **Speed** — 0.5× / 0.75× / 1× / 1.25× / 1.5× / 2× (API 23+; the entry hides itself on older devices).
-- **Full screen** — fullscreen theme, immersive system bars, screen kept awake.
-- **No drawable assets** — icons are drawn with `Path` (`PlayerIcons`), so no `VectorDrawable` (API 21+) requirement.
+- **Controls** — seek bar with `secondaryProgress` buffering, timecode, play/pause, speed panel (0.5×–3.0×, eight steps), loop toggle, volume toast.
+- **Resume on return** — the exit position in ms comes back in the activity result.
 - **Five locales** — zh-CN, zh-TW, en, es, ru.
 
 ---
@@ -34,9 +37,13 @@ See [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md) for the exact boundary.
 ```groovy
 // settings.gradle
 include ':player'
+include ':ijkplayer-java'
+
 // app/build.gradle
-dependencies { implementation project(':player') }
+dependencies { implementation project(':player') }  // :player api-depends on :ijkplayer-java
 ```
+
+Native libraries ship only for `armeabi-v7a` (`libijkplayer.so`, `libijkffmpeg.so`, `libijksdl.so`), matching BiliClient's own `libs/` folder — there is **no `arm64-v8a`** build; add one yourself if you target 64-bit-only hardware.
 
 ```java
 Intent intent = new Intent(context, io.github.gohoski.watchplayer.PlayerActivity.class);
@@ -48,16 +55,16 @@ startActivityForResult(intent, REQUEST_PLAYER);
 int position = PlayerActivity.readPosition(data); // -1 when absent
 ```
 
-`PlayerActivity` is already declared in the library manifest (`exported="false"`, `singleTop`, fullscreen theme), so no manifest edits are required.
+The host app must declare `INTERNET` for network streams; the library adds a `Referer` header for HTTP sources.
 
 ### Public API
 
 | Name | Type | Notes |
 | --- | --- | --- |
 | `PlayerActivity.EXTRA_URL` | String | Media URL, required |
-| `PlayerActivity.EXTRA_TITLE` | String | Optional |
+| `PlayerActivity.EXTRA_TITLE` | String | Optional top-bar title |
 | `PlayerActivity.EXTRA_ID` | String | Optional passthrough |
-| `PlayerActivity.EXTRA_POSITION` | int | Start position in ms |
+| `PlayerActivity.EXTRA_POSITION` | int | Start position in ms (> 5 s is actually seeked, with a resume toast) |
 | `PlayerActivity.RESULT_POSITION` | int | Exit position in ms |
 | `PlayerActivity.readPosition(Intent)` | static int | Reads it, `-1` if missing |
 
@@ -70,10 +77,12 @@ export ANDROID_HOME=/path/to/android-sdk
 ./gradlew :player:assembleDebug
 ```
 
-> Known trap: do not run `assembleRelease` and `assembleDebug` in a single Gradle invocation — incremental packaging can emit a mis-sized APK. Run them separately.
+Output: `player/build/outputs/aar/player-debug.aar` (~2.4 MB including the three `.so` files).
+
+> Known trap: do not run `assembleRelease` and `assembleDebug` in a single Gradle invocation.
 
 ---
 
 ## License
 
-[MIT](LICENSE). Third-party notices in [NOTICE.md](NOTICE.md).
+[GNU GPL v3.0](LICENSE). See [NOTICE.md](NOTICE.md) and [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).

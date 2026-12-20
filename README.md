@@ -2,81 +2,64 @@
 
 # notPipePlayer
 
-> notPipe 手表版用的全屏播放页。**零依赖 Android library**：只用系统 framework（`VideoView` / `MediaPlayer`），不引 AppCompat、不引 Media3，`minSdk 14` 也能跑。
+> notPipe 手表版用的全屏播放页。播放内核与交互**移植自哔哩终端（BiliClient）**的 `PlayerActivity`，按手表屏幕裁剪，只保留"把一路视频放出来"所需的部分。
 
-[![Version](https://img.shields.io/badge/version-0.1.0-512BD4)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Version](https://img.shields.io/badge/version-0.2.0-512BD4)]()
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
 [![Min SDK](https://img.shields.io/badge/minSdk-14-brightgreen)]()
 [![Made with AI](https://img.shields.io/badge/made%20with-AI-FF6B6B)](docs/AI_DISCLOSURE.md)
 
 ---
 
-## 为什么单独开一个仓库
+## 这是什么
 
-主工程 [notPipeWatch](https://github.com/styisme/notPipeWatch) 是 MIT。播放器想按哔哩终端（BiliClient，GPL-3.0）在手表上的观感来做，但**GPL 代码不能"搬个地方就洗白"**：把 GPL 源码放进另一个仓库，那个仓库自己就是 GPL；主工程链接它之后整体仍须按 GPL 分发。
+本仓库是 [哔哩终端 BiliClient](https://github.com/huanli233/BiliClient)（GPL-3.0）播放器的**移植版**：内核（ijkplayer）、`changeVideoSize` 的圆屏内接矩形算法、缩放拖动手势、长按 3×、进度定时器、倍速面板都取自它的 `com.RobinNotBad.BiliClient.activity.player.PlayerActivity`，然后删掉弹幕、字幕、画质、分P、互动视频、直播、听视频、电池等 B 站业务，换成给手表用的控制层。
 
-所以这里的做法是：**按那套交互自己写一份实现，仓库用 MIT**。这样主工程能保持 MIT，播放器也能单独迭代、单独被别的项目用。
-
-👉 边界写得比较细：见 [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md)。
+因此**本仓库是 GPL-3.0**。这是复制 GPL 代码的必然结果：GPL 跟着代码走，不跟着仓库走——把代码搬到另一个仓库，那个仓库自己就是 GPL。主工程 [notPipeWatch](https://github.com/styisme/notPipeWatch) 链接本库，所以主工程也按 GPL-3.0 分发。来源与边界见 [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md)。
 
 ---
 
-## ✨ 这个播放页做了什么
+## ✨ 做了什么
 
-- **一进来就放**：传 URL 立刻起播，不需要外面再塞 `MediaController`。
+- **ijkplayer 内核**：沿用 BiliClient 的整套 ijk 参数（`mediacodec`、`framedrop 4`、`start-on-prepared`、`soundtouch`、`reconnect`、15MB 缓冲、`flush_packets` 等），硬件解码 + 断流重连。
+- **surface / texture 双通道**：`SDK < 26` 走 `TextureView`，其余走 `SurfaceView`，两条路都在 surface 就绪后才 `prepareAsync()`——这是 BiliClient 里"定时器等 surface"那段逻辑的等价改法。
+- **圆屏适配**：`changeVideoSize()` 保留 BiliClient 的圆屏内接矩形算法
+  \(\text{side}=\sqrt{\dfrac{w^2}{h^2/w^2+1}}\)，保证视频四角不被弧边切掉；方屏走等比适配。
+- **手势**（照搬 BiliClient）：双指缩放 1×–5×、单/双指拖移（带 \(0.5\cdot w\cdot(\text{scale}-1)\) 边界钳制）、双击复位缩放 / 播放暂停、长按临时 3×、单击显隐控制条（4 秒自动隐藏）。
+- **表冠**：转动 ±5 秒；表冠主键（`KEYCODE 285`）、返回键、菜单键退出播放。
+- **控制层**：进度条（含 `secondaryProgress` 缓冲显示）、时间码、播放/暂停、倍速面板（0.5×–3.0× 八档）、循环开关、音量提示。
 - **退出带回进度**：关掉播放页时把当前毫秒数放在结果里，下次从那里接着放。
-- **表冠**：转动 = 前后 5 秒；表冠主键（`KEYCODE 285`）、返回键、菜单键都退出播放。
-- **手势**：单击显隐控制条（播放中 3.5 秒自动隐藏）/ 双击播放暂停 / 左右拖动 ±120 秒快进快退 / 长按临时 2×。
-- **倍速**：0.5×、0.75×、1×、1.25×、1.5×、2×（API 23+ 才有，低版本自动隐藏入口）。
-- **全屏**：`Theme.NoTitleBar.Fullscreen` + 沉浸式系统栏，屏幕常亮。
-- **零资源依赖**：图标用 `Path` 现画（`PlayerIcons`），不依赖 `VectorDrawable`（那要 API 21+）。
 - **五语种**：简体中文 / 繁體中文 / English / Español / Русский。
 
 ---
 
 ## 📦 接入
 
-### 1. 加模块
-
-把 `player/` 目录拷进你的工程（或者 `git submodule add`），然后：
-
 ```groovy
 // settings.gradle
 include ':player'
+include ':ijkplayer-java'   // ijk 的 Java 层，随仓库一起分发
 
 // app/build.gradle
 dependencies {
-    implementation project(':player')
+    implementation project(':player')   // :player 内部 api 依赖 :ijkplayer-java
 }
 ```
 
-不需要任何额外依赖。库自己的 `compileSdk 33 / minSdk 14 / targetSdk 26` 会跟着你的工程走。
-
-### 2. 调起播放页
+原生库只在 `player/src/main/jniLibs/armeabi-v7a/`（`libijkplayer.so`、`libijkffmpeg.so`、`libijksdl.so`）。**没有 `arm64-v8a`**：BiliClient 仓库本身也只带 armeabi-v7a，纯 64 位设备需自行补编译一份 ijk。
 
 ```java
 Intent intent = new Intent(context, io.github.gohoski.watchplayer.PlayerActivity.class);
-intent.putExtra(PlayerActivity.EXTRA_URL, playableUrl);       // http(s) / content / file
+intent.putExtra(PlayerActivity.EXTRA_URL, playableUrl);       // http(s) / 本地路径
 intent.putExtra(PlayerActivity.EXTRA_POSITION, positionMs);   // 可选，从哪里接着放
-intent.putExtra(PlayerActivity.EXTRA_TITLE, title);           // 可选，目前只透传
+intent.putExtra(PlayerActivity.EXTRA_TITLE, title);           // 可选，顶部标题
 startActivityForResult(intent, REQUEST_PLAYER);
+
+// onActivityResult
+int position = PlayerActivity.readPosition(data);             // 没拿到返回 -1
 ```
 
-### 3. 收回进度
-
-```java
-@Override
-protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-    if (requestCode == REQUEST_PLAYER) {
-        int position = PlayerActivity.readPosition(data); // 没拿到返回 -1
-        if (position >= 0) resumeFrom = position;
-    }
-}
-```
-
-### 4. 清单
-
-不用改。库的 `AndroidManifest.xml` 里已经声明了 `PlayerActivity`（`exported="false"`、`singleTop`、自带全屏主题），合并进你的 APK 即可。
+网络流需要宿主自己声明 `INTERNET` 权限；HTTP 流的 `Referer` 已在本库内部带上。
 
 ---
 
@@ -85,13 +68,11 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
 | 名字 | 类型 | 说明 |
 | --- | --- | --- |
 | `PlayerActivity.EXTRA_URL` | String | 要播的地址，必填 |
-| `PlayerActivity.EXTRA_TITLE` | String | 标题，可选 |
-| `PlayerActivity.EXTRA_ID` | String | 业务 id，可选，仅透传 |
-| `PlayerActivity.EXTRA_POSITION` | int | 起始毫秒，默认 0 |
+| `PlayerActivity.EXTRA_TITLE` | String | 顶部标题，可选 |
+| `PlayerActivity.EXTRA_ID` | String | 业务 id，可选，本页只透传不解析 |
+| `PlayerActivity.EXTRA_POSITION` | int | 起始毫秒，默认 0（> 5 秒才会真的 seek 并提示续播） |
 | `PlayerActivity.RESULT_POSITION` | int | 结果里的退出进度 |
 | `PlayerActivity.readPosition(Intent)` | static int | 读进度，没数据返回 -1 |
-
-`PlayerControls` 是公用的控制层，宿主也可以自己 new 一个塞进 `FrameLayout`——它就吃一个 `VideoView`，`onPrepared(MediaPlayer)` 时把 player 交进去即可（倍速要用）。
 
 ---
 
@@ -99,10 +80,14 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
 
 ```
 player/src/main/java/io/github/gohoski/watchplayer/
-├── PlayerActivity.java   全屏播放页：起播、表冠、按键、结果回传
-├── PlayerControls.java   自绘控制层：进度条、播放暂停、倍速、手势
-├── PlayerIcons.java      Path 现画的播放/暂停/关闭图标
-└── PlaybackSpeed.java    倍速兼容层（隔离 API 23 的 PlaybackParams）
+├── PlayerActivity.java            播放页：ijk 接法、surface/texture、圆屏尺寸、手势、表冠、控制层
+├── ScaleGestureDetector.java      双指缩放识别（取自 BiliClient，AOSP 派生实现）
+├── ViewScaleGestureListener.java  缩放落到 View 上，1×–5×
+└── PlayerIcons.java               播放 / 暂停 / 关闭图标（Path 现画）
+
+ijkplayer-java/                          ijk 内核 Java 层（取自 BiliClient 内置模块）
+player/src/main/jniLibs/armeabi-v7a/     ijk 原生库
+player/src/main/res/layout/watch_player.xml   从 activity_player.xml 裁剪
 ```
 
 ---
@@ -114,12 +99,12 @@ export ANDROID_HOME=/path/to/android-sdk
 ./gradlew :player:assembleDebug
 ```
 
-产物：`player/build/outputs/aar/player-debug.aar`。
+产物：`player/build/outputs/aar/player-debug.aar`（约 2.4MB，含三个 `.so`）。
 
-> 已知坑：`assembleRelease` 与 `assembleDebug` 别塞进同一次 Gradle 调用，增量打包会产出体积异常的包；分开跑。
+> 已知坑：`assembleRelease` 与 `assembleDebug` 别塞进同一次 Gradle 调用，增量打包会产出体积异常的结果；分开跑。
 
 ---
 
 ## 📄 许可
 
-[MIT](LICENSE)。第三方与来源边界见 [NOTICE.md](NOTICE.md) 与 [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md)。
+[GNU GPL v3.0](LICENSE)。来源与第三方声明见 [NOTICE.md](NOTICE.md) 与 [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md)。

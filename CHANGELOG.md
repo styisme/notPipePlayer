@@ -4,24 +4,30 @@
 
 > 从 notPipeWatch `0.10.0dev` 起，播放器部分抽成本仓库；主工程通过 `project(':player')` 引用。
 
+## [0.2.0] - 2026-12-20
+
+播放器实现整体**换成哔哩终端 BiliClient 的移植版**，仓库许可随之从 MIT 改为 GPL-3.0。
+
+### Changed
+- **播放内核换成 ijkplayer**：不再是 `VideoView` / `MediaPlayer`。`ijkplayer-java` 模块与 `libijkplayer.so` / `libijkffmpeg.so` / `libijksdl.so`（`armeabi-v7a`）从 BiliClient 原样复制。
+- **`PlayerActivity` 按 BiliClient 的 `PlayerActivity` 重写**：
+  - 沿用它的整套 ijk 选项（`mediacodec`、`framedrop 4`、`start-on-prepared`、`soundtouch`、`reconnect`、15MB 缓冲、`flush_packets` 等）；
+  - surface 处理改为「`SDK < 26` 用 `TextureView`，否则 `SurfaceView`，surface 就绪后才 `prepareAsync()`」；
+  - `changeVideoSize()` 保留等比适配与**圆屏内接矩形**两套算法；
+  - 手势照搬：双指缩放 1×–5×、单/双指拖移（带边界钳制）、双击复位缩放 / 播放暂停、长按临时 3×；
+  - 进度 250ms 定时器、`secondaryProgress` 缓冲显示、倍速面板（0.5×–3.0× 八档）、循环开关。
+- **控制层改为 XML 布局**（`watch_player.xml`，从 `activity_player.xml` 裁剪），不再用代码拼控件。
+- **许可**：MIT → GPL-3.0（复制 GPL 代码的必然结果），`README` / `NOTICE` / `docs/ATTRIBUTION.md` 全部重写。
+
+### Removed
+- `PlayerControls.java`、`PlaybackSpeed.java`（旧的自行实现，已被移植版取代）。
+- 弹幕、字幕、画质、分P、互动视频、直播、听视频、电池 / 在线人数、EventBus、B 站网络接口等上游业务代码。
+
+### Known issues
+- 只有 `armeabi-v7a` 原生库，纯 64 位设备无法运行。
+- 真机播放未验证（本次只有编译验证）。
+
 ## [0.1.0] - 2026-12-19
 
 ### Added
-- **`PlayerActivity`**：全屏播放页。传入 URL 立即起播；退出时把当前进度放进结果（`RESULT_POSITION`），宿主可据此续播。
-- **表冠与按键**：转动表冠前后 5 秒；返回键、菜单键、表冠主键（`KEYCODE 285`）退出播放。
-- **`PlayerControls`**：自绘控制层。
-  - 进度条 + 时间码（`m:ss` / `h:mm:ss`）；
-  - 播放 / 暂停；
-  - 倍速对话框：0.5× / 0.75× / 1× / 1.25× / 1.5× / 2×；
-  - 左上角关闭；
-  - 手势：单击显隐控制条（播放中 3.5 秒自动隐藏）、双击播放暂停、左右拖动 ±120 秒快进快退、长按临时 2×；
-  - 表冠：`seekBy(int)`，一格 5 秒。
-- **`PlayerIcons`**：用 `Path` 现画播放 / 暂停 / 关闭图标，兼容 `minSdk 14`（不依赖 `VectorDrawable`）。
-- **`PlaybackSpeed`**：倍速兼容层，把 API 23 的 `PlaybackParams` 隔离在独立类里，避免低版本校验期 `VerifyError`。
-- **五语种字符串**：简体中文 / 繁體中文 / English / Español / Русский。
-- 沉浸式全屏主题、屏幕常亮、加载中的进度指示。
-
-### Notes
-- 零依赖：只使用 Android framework，不引 AppCompat / Media3。
-- `minSdk 14`、`compileSdk 33`、`targetSdk 26`。
-- 与 notPipeWatch `0.10.0dev` 配套发布：视频页播放区改为只显示封面，点击封面经解析后进入本播放页。
+- 首个版本：MIT、零依赖、`VideoView` + `MediaPlayer` 的自行实现，`PlayerControls` / `PlayerIcons` / `PlaybackSpeed`，退出回传进度、表冠 ±5 秒、五语种。

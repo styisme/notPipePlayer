@@ -1,33 +1,26 @@
-# 来源与许可边界
+# 第三方组件与来源声明
 
-## 一句话
+本仓库以 [GNU GPL v3.0](LICENSE) 发布。其中包含来自其他 GPL 项目的代码，逐项列在这里。
 
-交互照哔哩终端的手表播放器**学**，代码是**自己写的**，所以本仓库能按 MIT 发布。
+| 组件 | 在仓库中的位置 | 上游 | 许可 | 说明 |
+| --- | --- | --- | --- | --- |
+| 播放页实现 | `player/src/main/java/io/github/gohoski/watchplayer/PlayerActivity.java` | [哔哩终端 BiliClient](https://github.com/huanli233/BiliClient) · `app/src/main/java/com/RobinNotBad/BiliClient/activity/player/PlayerActivity.java` | GPL-3.0 | 上游 3105 行，含弹幕/字幕/画质/分P/互动/直播/听视频/电池等 B 站业务。本仓库保留播放内核接法、surface 处理、`changeVideoSize`（含圆屏算法）、手势、进度定时器、倍速面板，删除业务部分并按手表重写控制层。 |
+| 播放页布局 | `player/src/main/res/layout/watch_player.xml` | BiliClient · `app/src/main/res/layout/activity_player.xml` | GPL-3.0 | 以该布局为蓝本裁剪（去掉弹幕层、字幕、画质/分P/互动卡片、电池与在线人数），尺寸按手表调整。 |
+| 双指缩放识别 | `player/.../ScaleGestureDetector.java` | BiliClient 同名文件（其源头为 AOSP `frameworks/base/core/java/android/view/ScaleGestureDetector.java`） | GPL-3.0 / Apache-2.0（双许可，本仓库按 GPL-3.0 分发） | 仅改包名为 `io.github.gohoski.watchplayer`。 |
+| 缩放监听 | `player/.../ViewScaleGestureListener.java` | BiliClient 同名文件 | GPL-3.0 | 同上，仅改包名。 |
+| ijkplayer Java 层 | `ijkplayer-java/` | BiliClient 内置的 `ijkplayer-java` 模块（上游为 [bilibili/ijkplayer](https://github.com/bilibili/ijkplayer)） | GPL-3.0（上游 ijkplayer 为 LGPL-2.1+，BiliClient 内置版本按 GPL-3.0 分发） | 27 个 Java 文件原样复制；`build.gradle` 补了 AGP 8 需要的 `namespace`，manifest 去掉 `package` 属性。 |
+| ijk 原生库 | `player/src/main/jniLibs/armeabi-v7a/lib{ijkplayer,ijkffmpeg,ijksdl}.so` | BiliClient · `app/libs/armeabi-v7a/` | GPL-3.0 / LGPL-2.1+ | 二进制原样复制，仅 `armeabi-v7a`。 |
+| Android Framework | `View` / `SurfaceView` / `TextureView` / `AudioManager` 等 | Android Open Source Project | Apache-2.0 | 系统 API 调用，非内联代码。 |
 
-## 为什么不能"复制过去换个仓库"
+## 本仓库自己写的部分
 
-GPL-3.0 的传染性跟着**代码**走，不跟着仓库走：
+- `player/src/main/java/io/github/gohoski/watchplayer/PlayerIcons.java`：用 `Path` 现画播放 / 暂停 / 关闭图标，避免引入 `VectorDrawable`（API 21+）。
+- `player/src/main/res/values*/strings.xml`：五语种文案。
+- Gradle 脚本、主题、Manifest、文档。
 
-- 把 GPL 源码拷进新仓库 → 新仓库里含 GPL 代码 → 整个仓库必须按 GPL-3.0 分发，MIT 声明无效。
-- 主工程再链接这个库 → 主工程整体成为 GPL 衍生作品 → 主工程也不能继续标 MIT。
+## 许可结论（请不要误读）
 
-也就是说，"开个新仓库放复制过来的 GPL 播放器"并不能把主工程从 GPL 里摘出来，反而把新仓库也赔进去。
-
-## 实际做法
-
-| 层面 | 来源 | 说明 |
-| --- | --- | --- |
-| 交互形态（单击显隐、双击暂停、左右拖动 seek、长按 2×、表冠 ±5 秒、倍速档位） | 观察 [BiliClient](https://github.com/huanli233/BiliClient) 在手表上的表现后自行设计 | 功能点本身不受版权保护 |
-| 全部 Java 源码（`PlayerActivity` / `PlayerControls` / `PlayerIcons` / `PlaybackSpeed`） | 本仓库自行编写 | 无一行来自 BiliClient |
-| 布局 | 没有 XML 布局，控件在代码里拼 | 因此也不存在"抄布局文件"的问题 |
-| 图标 | `Path` 现画 | 不引 drawable，也不存在抄资源 |
-| 字符串 | 自行撰写，五语种 | — |
-
-## 与 notPipeWatch 的关系
-
-- 主工程 `notPipeWatch` 是 MIT，通过 `implementation project(':player')` 使用本库；本库同为 MIT，不改变主工程的许可。
-- 主工程里的业务层仍来自 [gohoski/notPipe](https://github.com/gohoski/notPipe)（WTFPL v2），那部分与本仓库无关，声明在主工程的 `NOTICE.md`。
-
-## 如果你要在此基础上再改
-
-MIT 允许商用、闭源、改名分发，只需保留版权声明与许可文本。请不要把本仓库的 MIT 声明套到别的 GPL 代码上——那样声明本身就不成立。
+- 本仓库**不是** MIT。曾有一版 MIT 的自行实现，后来按要求改成直接移植 BiliClient 播放器，MIT 声明随之作废。
+- 主工程 `notPipeWatch` 通过 `project(':player')` 链接本库，分发时整体按 GPL-3.0 处理，其 `LICENSE` 已同步改为 GPL-3.0。
+- 主工程业务层另有来源（[gohoski/notPipe](https://github.com/gohoski/notPipe)，WTFPL v2），与本仓库无关，声明在主工程的 `NOTICE.md`。
+- 二次分发时请保留本文件、`LICENSE` 与各文件内的来源注释。GPL-3.0 要求提供对应源码。
