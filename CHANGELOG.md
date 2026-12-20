@@ -4,6 +4,20 @@
 
 > 从 notPipeWatch `0.10.0dev` 起，播放器部分抽成本仓库；主工程通过 `project(':player')` 引用。
 
+## [0.4.0] - 2026-12-20
+
+### Added
+- **界面缩放通道 `PlayerUi`**：宿主在 `startActivity` 前调 `PlayerUi.setDensityDpi(dpi)`（-1 表示不缩放），`PlayerActivity.attachBaseContext` 据此重建带 `densityDpi` 的 Context——播放页现在能跟着宿主的界面缩放一起变。
+- **可选 UI 库美化**：`compileOnly com.github.styisme:wear-uikit:v1.7.1`
+  - 圆屏留白改走 `UikitUi.applyRoundPadding`（宿主的圆屏/下巴留白规矩一套走完）；
+  - 顶栏与底部控制条换成 `UikitUi.getPillBackground` 胶囊底，和主界面观感一致；
+  - 表冠拨动一次 `WearHardwareUtils.HAPTIC_LIGHT` 轻震。
+  - 全部调用包在 `try/catch (Throwable)` 里：宿主没带 UI 库时自动退回旧的 3% 留白与布局里写死的底，不会 `NoClassDefFoundError`。
+
+### Notes
+- `compileOnly` 而非 `implementation`：库本体不强制消费方引入 wear-uikit，需要美化的宿主自己带。
+- 版本 `0.3.0` → `0.4.0`；坐标 `com.github.styisme.notPipePlayer:player:0.4.0`。
+
 ## [0.2.0] - 2026-12-20
 
 播放器实现整体**换成哔哩终端 BiliClient 的移植版**，仓库许可随之从 MIT 改为 GPL-3.0。
