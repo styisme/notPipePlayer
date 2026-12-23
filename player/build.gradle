@@ -50,7 +50,7 @@ dependencies {
  *   com.github.styisme.notPipePlayer:player:<tag>
  * 版本号由 JitPack 传入的 tag 决定，本地发布时回落到 gradle.properties 里的 VERSION_NAME。
  */
-def libVersion = System.getenv('VERSION_NAME') ?: (project.findProperty('VERSION_NAME') ?: '0.3.0')
+def libVersion = System.getenv('VERSION_NAME') ?: (project.findProperty('VERSION_NAME') ?: '0.4.2')
 
 afterEvaluate {
     publishing {
